@@ -1,0 +1,5 @@
+node_modules
+dist
+demo/index.js
+demo/index.js.map
+.env

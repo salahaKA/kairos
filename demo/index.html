@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>chartkit – data layer check</title>
+<style>
+    body {
+        font: 14px system-ui;
+        margin: 2rem
+    }
+
+    td,
+    th {
+        padding: 2px 10px;
+        text-align: right
+    }
+</style>
+<h3 id="h">Loading…</h3>
+<table id="t"></table>
+<script type="module">
+    import { TwelveDataProvider } from "../dist/index.js";
+    // Key stays in memory only: never committed, never put in a URL.
+    const apiKey = prompt("Twelve Data API key");
+    const p = new TwelveDataProvider({ apiKey });
+    try {
+        const bars = await p.fetchHistory({ symbol: "AAPL", interval: "1min", count: 12 });
+        h.textContent = `AAPL 1min · ${bars.length} bars (UTC, ascending)`;
+        t.innerHTML = "<tr><th>time</th><th>O</th><th>H</th><th>L</th><th>C</th><th>V</th></tr>" +
+            bars.map(b => `<tr><td>${new Date(b.time * 1000).toISOString()}</td><td>${b.open}</td><td>${b.high}</td><td>${b.low}</td><td>${b.close}</td><td>${b.volume}</td></tr>`).join("");
+    } catch (e) { h.textContent = "Error: " + e.message + " (code " + e.code + ")"; }
+</script>

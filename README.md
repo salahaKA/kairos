@@ -2,74 +2,76 @@
 
 A lightweight, dependency-free canvas charting engine for live market data, written in TypeScript.
 
-## Highlights
+> **Status: submitted 12Digit Hackthon.** Items below are ticked only when implemented and tested.
 
-- **Live-first**: load history, then apply streaming updates without flicker or layout jumps.
-- **Predictable data rules**: duplicates, late events, gaps and reconnects follow explicit, tested rules.
-- **Portable core**: data rules, scale math and state have no DOM dependency, so they can be ported to other platforms (e.g. Flutter).
-- **Clean lifecycle**: `destroy()` releases every listener, observer and animation frame.
+## Goals
 
-## Getting started
+- Live-first: load history, then apply streaming updates without flicker.
+- Predictable data rules for duplicates, late events, gaps and reconnects.
+- Portable core: data rules and scale math have no DOM dependency.
+- Clean lifecycle: `destroy()` releases every listener and animation frame.
+
+## Run locally
+
+Requires Node 22 or newer.
 
 ```bash
 npm install
-npm run dev     # local demo
-npm test        # unit tests
-npm run build   # bundle to dist/kairos.js
 ```
 
-## Usage
+Create a `.env` file in the project root (never commit it):
 
-```ts
-import { createChart } from "kairos";
-
-const chart = createChart(container, { timeframe: "1m" });
-
-chart.setHistory(bars);
-chart.applyTick({ t, price, size, id });
-chart.setFeedStatus("reconnecting");
-chart.destroy();
+```
+TWELVEDATA_KEY=your_key_here
 ```
 
-The library does not own the WebSocket: the host application pushes events in, which keeps the core testable and portable.
+Then run two terminals:
 
-## Architecture
+```bash
+npm run server   # local proxy that holds the API key
+npm run dev      # chart demo, open the printed URL
+```
+
+Other commands: `npm run check` (type-check), `npm test` (unit tests).
+
+## Data source
+
+History comes from the [Twelve Data](https://twelvedata.com/) REST API through a small local proxy (`server.mjs`), so the API key is never exposed in browser code. Live events are simulated by a mock feed so duplicates, late events and reconnects can be triggered on demand.
+
+## Architecture (planned)
 
 ```
 events -> data rules -> chart state -> scene -> canvas renderer
 ```
 
-| Layer           | Responsibility                                    |
-| --------------- | ------------------------------------------------- |
-| `core/data`     | bar store, update rules, reconnect reconciliation |
-| `core/scale`    | time, index and price to pixel mapping            |
-| `core/state`    | pan, zoom, follow-live, crosshair                 |
-| `render/canvas` | drawing only                                      |
-| `platform/web`  | input, resize, animation frames                   |
-
-## Update rules
-
-- A tick belongs to the bar `floor(t / timeframe) * timeframe`.
-- Newer bar: open a new one. Missing intervals stay as gaps and are never fabricated.
-- Same bar: update high, low, close and volume.
-- Late tick: merged into its bar and flagged as revised.
-- Duplicate: ignored, so applying an event twice gives the same result.
-- Reconnect: live events are buffered, history is backfilled, then the buffer is replayed.
+| Layer | Responsibility |
+|---|---|
+| `core/data` | bar store, update rules, reconnect reconciliation |
+| `core/scale` | time, index and price to pixel mapping |
+| `core/state` | pan, zoom, follow-live, crosshair |
+| `render/canvas` | drawing only |
+| `platform/web` | input, resize, animation frames |
 
 ## Features
 
-- [ ] Candlesticks with high-DPI rendering and a last-price line
-- [ ] Pan and zoom (mouse and touch)
-- [ ] Crosshair with OHLC readout
-- [ ] Timeframe switching that preserves the time position
-- [ ] **Data Integrity Lens**: marks revised, backfilled and gap bars so users know which candles to trust
-- [ ] **Higher-timeframe ghost candle**: shows the in-progress 1h range behind 1m candles
+- [ ] Candlestick rendering on canvas
+- [ ] Real history loaded through the proxy
+- [ ] Update rules: new bar, same bar, duplicate, late, gap
+- [ ] Reconnect backfill
+- [ ] Pan, zoom and crosshair (mouse and touch)
+- [ ] Timeframe switching
+- [ ] Data Integrity Lens: marks revised, backfilled and gap bars
+- [ ] Higher-timeframe ghost candle
+- [ ] `destroy()` cleanup verified by a test
 
-Deliberately out of scope: drawing tools, extra chart types, replay and alerts.
+## Known limitations
 
-## Data hygiene
+- The live feed is simulated, not a real WebSocket stream.
+- Anything displayed in a browser is readable by the user; the design minimises exposure and does not claim protection.
 
-Series data is kept in private state, with no globals and no per-bar DOM nodes. Only the visible range is drawn, and memory is capped. Anything shown in a browser is readable by the user, so Kairos minimises exposure rather than claiming protection.
+## Documentation
+
+Design decisions and trade-offs are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## License
 
